@@ -1014,7 +1014,8 @@ func New(deps Deps) http.Handler {
 					// Documents — collection. view_id lists or creates the
 					// notes of a note view, which also need views:read on it.
 					r.With(require.Project(iam.ActionDocsRead), require.DocView()).Get("/", deps.Document.ListDocuments)
-					r.With(require.Project(iam.ActionDocsWrite), require.DocCreate(), require.DocView()).Post("/", deps.Document.CreateDocument)
+					// DocCreate authorizes the target folder. DocView also checks note-view access.
+					r.With(require.DocCreate(), require.DocView()).Post("/", deps.Document.CreateDocument)
 
 					// Documents — single item
 					r.Route("/{docId}", func(r chi.Router) {
