@@ -66,6 +66,7 @@ export function connectSocket(): Socket {
 		withCredentials: true,
 		// Prefer WebSocket; fall back to polling only when necessary.
 		transports: ["websocket", "polling"],
+		tryAllTransports: true,
 		autoConnect: true,
 	});
 
