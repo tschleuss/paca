@@ -199,9 +199,11 @@ export class ApiClient {
 			navigator.locks
 				? navigator.locks.request("paca:refresh-session", refresh)
 				: refresh()
-		).finally(() => {
-			this.refreshPromise = null;
-		});
+		)
+			.then(() => undefined)
+			.finally(() => {
+				this.refreshPromise = null;
+			});
 		return this.refreshPromise;
 	}
 }
