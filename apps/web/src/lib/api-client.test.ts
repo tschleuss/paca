@@ -223,6 +223,45 @@ describe("ApiClient", () => {
 		expect(mockInstance.post).toHaveBeenCalledTimes(2);
 	});
 
+	it("waits for the browser lock before rotating the shared cookie", async () => {
+		const mockInstance = createAxiosInstanceMock();
+		vi.mocked(axios.create).mockReturnValue(mockInstance as never);
+		mockInstance.post.mockResolvedValue({});
+		let releaseLock: (() => void) | undefined;
+		const otherTab = new Promise<void>((resolve) => {
+			releaseLock = resolve;
+		});
+		const request = vi.fn(
+			async (_name: string, refresh: () => Promise<void>) => {
+				await otherTab;
+				await refresh();
+			},
+		);
+		const previous = Object.getOwnPropertyDescriptor(navigator, "locks");
+		Object.defineProperty(navigator, "locks", {
+			configurable: true,
+			value: { request },
+		});
+		try {
+			const client = new ApiClient();
+			const pending = client.refreshSession();
+			expect(client.refreshSession()).toBe(pending);
+			expect(request).toHaveBeenCalledWith(
+				"paca:refresh-session",
+				expect.any(Function),
+			);
+			expect(mockInstance.post).not.toHaveBeenCalled();
+			releaseLock?.();
+			await pending;
+			expect(mockInstance.post).toHaveBeenCalledExactlyOnceWith(
+				"/auth/refresh",
+			);
+		} finally {
+			if (previous) Object.defineProperty(navigator, "locks", previous);
+			else Reflect.deleteProperty(navigator, "locks");
+		}
+	});
+
 	it("does not retry if request is already marked as retried", async () => {
 		const mockInstance = createAxiosInstanceMock();
 		vi.mocked(axios.create).mockReturnValue(mockInstance as never);

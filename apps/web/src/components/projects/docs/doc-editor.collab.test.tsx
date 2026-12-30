@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { createRef, StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -18,8 +18,12 @@ const sock = {
 };
 
 let session: CollabSession;
+let connecting = false;
 vi.mock("@/hooks/use-collab-session", () => ({
-	useCollabSession: () => ({ phase: "ready", session, status: "ready" }),
+	useCollabSession: () =>
+		connecting
+			? { phase: "connecting", session: null }
+			: { phase: "ready", session, status: "ready" },
 }));
 vi.mock("@/hooks/use-theme-mode", () => ({
 	useThemeMode: () => ({ resolvedMode: "light" }),
@@ -35,6 +39,27 @@ const blocks = [
 ];
 
 describe("DocEditor collaboration seeding", () => {
+	it("shows the stored content read-only while waiting for collaboration", async () => {
+		connecting = true;
+		const ref = createRef<DocEditorHandle>();
+		try {
+			render(
+				<DocEditor
+					ref={ref}
+					content={blocks}
+					editable
+					projectId="p"
+					docId="d"
+				/>,
+			);
+			const content = await screen.findByText("Stored content");
+			expect(content.closest('[contenteditable="true"]')).toBeNull();
+			expect(ref.current).toBeNull();
+		} finally {
+			connecting = false;
+		}
+	});
+
 	it("writes the stored content into the shared doc under StrictMode", async () => {
 		session = new Session(
 			sock as never,

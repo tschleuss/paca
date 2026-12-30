@@ -77,21 +77,15 @@ export const DocEditor = forwardRef<DocEditorHandle, DocEditorProps>(
 			props.docId,
 			!!props.editable && !!props.projectId && !!props.docId,
 		);
-		if (collab.phase === "connecting") {
-			return (
-				<div
-					data-testid="blocknote-editor"
-					className="min-h-80 rounded-xl border border-border/50 bg-card/50"
-				/>
-			);
-		}
+		const connecting = collab.phase === "connecting";
 		return (
 			<DocEditorInner
 				// Remount when switching between collaborative and plain mode: the
 				// BlockNote editor is built once with or without the Yjs binding.
 				key={collab.session ? "collab" : "plain"}
 				{...props}
-				ref={ref}
+				editable={connecting ? false : props.editable}
+				ref={connecting ? null : ref}
 				collab={collab.session}
 				collabStatus={collab.phase === "ready" ? collab.status : null}
 			/>

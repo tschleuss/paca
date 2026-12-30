@@ -190,12 +190,18 @@ export class ApiClient {
 	 * the server's "reauth") reconnects itself.
 	 */
 	refreshSession(): Promise<void> {
-		this.refreshPromise ??= this.instance
-			.post("/auth/refresh")
-			.then(() => undefined)
-			.finally(() => {
-				this.refreshPromise = null;
-			});
+		const refresh = async () => {
+			await this.instance.post("/auth/refresh");
+		};
+		// Tabs share cookies, but each has its own ApiClient. Wait for the other
+		// tab's Set-Cookie before sending another rotating refresh token.
+		this.refreshPromise ??= (
+			navigator.locks
+				? navigator.locks.request("paca:refresh-session", refresh)
+				: refresh()
+		).finally(() => {
+			this.refreshPromise = null;
+		});
 		return this.refreshPromise;
 	}
 }
